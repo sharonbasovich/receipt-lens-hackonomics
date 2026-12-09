@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receipt Lens</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f1e8;color:#132521;font:1rem/1.5 system-ui;margin:0;padding:1rem}main{max-width:44rem;margin:auto}small{letter-spacing:.15em;text-transform:uppercase;font-weight:800;color:#36564b}h1{font:700 clamp(2.5rem,10vw,4.8rem)/1 Georgia;margin:.3em 0}h2{line-height:1.2}p{margin:.45em 0}section{background:#fffdf5;border:1px solid #567265;border-radius:16px;padding:1rem;margin:1rem 0}#effect{color:#0e6244}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.65rem}fieldset{min-width:0;border:1px solid #567265;border-radius:10px}label{display:block;margin:.6rem 0}input,button{font:inherit;min-height:44px;border:1px solid #486153;border-radius:6px;padding:.35rem .55rem}input{width:100%}button{background:#154d38;color:white;font-weight:700;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #24498d;outline-offset:3px}.actions{display:flex;gap:.5rem;flex-wrap:wrap;grid-column:1/-1}footer{font-size:.9rem;color:#36564b}
+</style><script type="module">function compare(a,b){
+ for (const row of [a,b]) if (!Number.isSafeInteger(row.cents)||row.cents<0||row.cents>10000000||!Number.isInteger(row.grams)||row.grams<1||row.grams>100000)
+   throw Error('Enter a price in cents from 0 to 10,000,000 and a weight in grams from 1 to 100,000.');
+ const unit=(x)=>x.cents/x.grams*100; // cents per 100 g
+ const left=unit(a),right=unit(b);
+ const ratio=a.cents===0?null:(b.cents*a.grams)/(a.cents*b.grams);
+ const delta=(b.cents*a.grams-a.cents*b.grams)*100/(a.grams*b.grams);
+ const thresholdNumerator=a.cents*b.grams;
+ const whole=Math.floor(thresholdNumerator/a.grams);
+ const exact=thresholdNumerator%a.grams===0;
+ return {left,right,delta,ratio,cutoff:{exact,whole,firstHigher:whole+1},sticker:b.cents-a.cents,weight:b.grams-a.grams,
+   equivalentCents:b.cents*a.grams/b.grams};
+}
+
+const form=document.querySelector('#receipts');
+const $=id=>document.getElementById(id);
+const money=c=> Number.isInteger(c)?(c/100).toFixed(2):(c/100).toFixed(4).replace(/0+$/,'');
+const read=(name)=>form.elements.namedItem(name).valueAsNumber;
+function refresh(){
+ try {
+ const a={cents:read('aPrice'),grams:read('aWeight')},b={cents:read('bPrice'),grams:read('bWeight')};
+ const r=compare(a,b);
+ const percent=Math.abs(r.delta/r.left*100);
+ const percentText=percent<0.0001?'Less than 0.0001':percent.toLocaleString('en',{maximumFractionDigits:4});
+ const direction=r.delta>0?'more':r.delta<0?'less':'the same';
+ $('effect').textContent=r.delta===0?'Same cost for the same amount':r.ratio===null?'Higher cost; the earlier price was zero':`${percentText}% ${direction} for the same amount`;
+ $('units').textContent=`Earlier: $${money(r.left)} per 100 g (from ${a.grams} g). Later: $${money(r.right)} per 100 g (from ${b.grams} g).`;
+ $('sticker').textContent=r.sticker===0&&r.weight!==0?`Same sticker price; ${Math.abs(r.weight)} g ${r.weight<0?'less':'more'} in the later package.`:r.sticker===0?'Same sticker price.':`Sticker price ${r.sticker>0?'rose':'fell'} by $${money(Math.abs(r.sticker))}.`;
+ const c=r.cutoff;
+ $('threshold').textContent=c.exact
+   ? `At ${b.grams} g, a $${money(c.whole)} sticker would match the earlier unit price.`
+   : `At ${b.grams} g, no whole-cent sticker matches exactly: $${money(c.whole)} is lower per 100 g; $${money(c.firstHigher)} is higher.`;
+ } catch(e) {$('effect').textContent='Comparison unavailable';$('units').textContent=e.message;$('sticker').textContent='';$('threshold').textContent='';}
+}
+form.addEventListener('submit',e=>{e.preventDefault();refresh();});
+form.addEventListener('input',refresh);
+form.addEventListener('reset',e=>{
+ e.preventDefault();
+ for(const field of form.querySelectorAll('input')) field.value=field.defaultValue;
+ refresh();
+});
+refresh();
+</script></head><body><main>
+<header><small>Financial literacy lab · Fictional receipts</small><h1>Receipt Lens</h1><p>Compare what the same amount costs, not just what the label says.</p></header>
+<section aria-labelledby="result"><small>Like-for-like comparison</small><h2 id="result">Comparison</h2><div id="reading" role="status" aria-atomic="true"><strong id="effect"></strong><p id="units"></p><p id="sticker"></p><p id="threshold"></p></div></section>
+<form id="receipts">
+<fieldset><legend>Earlier package</legend><label>Price, in cents<input name="aPrice" type="number" value="400" min="0" max="10000000" required></label><label>Weight, in grams<input name="aWeight" type="number" value="500" min="1" max="100000" required></label></fieldset>
+<fieldset><legend>Later package</legend><label>Price, in cents<input name="bPrice" type="number" value="400" min="0" max="10000000" required></label><label>Weight, in grams<input name="bWeight" type="number" value="400" min="1" max="100000" required></label></fieldset>
+<div class="actions"><button>Compare receipts</button><button type="reset">Restore sample</button></div>
+</form><footer>Same units only. These fictional examples teach unit prices; they do not measure inflation or assess quality.</footer>
+</main></body></html>
