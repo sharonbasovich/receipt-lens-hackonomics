@@ -17,9 +17,16 @@
 
 const form=document.querySelector('#receipts');
 const $=id=>document.getElementById(id);
-const money=c=> Number.isInteger(c)?(c/100).toFixed(2):(c/100).toFixed(4).replace(/0+$/,'');
+const money=c=> (c/100).toFixed(6).replace(/(\.\d{2,}?)0+$/,'$1');
 const read=(name)=>form.elements.namedItem(name).valueAsNumber;
+const fieldNames={aPrice:'Earlier price',aWeight:'Earlier weight',bPrice:'Later price',bWeight:'Later weight'};
 function refresh(){
+ const invalid=[];
+ for(const field of form.querySelectorAll('input')){
+  const bad=!field.validity.valid;
+  if(bad){invalid.push(fieldNames[field.name]);field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby','units');}
+  else {field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');}
+ }
  try {
  const a={cents:read('aPrice'),grams:read('aWeight')},b={cents:read('bPrice'),grams:read('bWeight')};
  const r=compare(a,b);
@@ -30,10 +37,12 @@ function refresh(){
  $('units').textContent=`Earlier: $${money(r.left)} per 100 g (from ${a.grams} g). Later: $${money(r.right)} per 100 g (from ${b.grams} g).`;
  $('sticker').textContent=r.sticker===0&&r.weight!==0?`Same sticker price; ${Math.abs(r.weight)} g ${r.weight<0?'less':'more'} in the later package.`:r.sticker===0?'Same sticker price.':`Sticker price ${r.sticker>0?'rose':'fell'} by $${money(Math.abs(r.sticker))}.`;
  const c=r.cutoff;
- $('threshold').textContent=c.exact
+ $('threshold').textContent=c.whole>10000000||(c.whole===10000000&&!c.exact)
+   ? `At ${b.grams} g, matching the earlier unit price would need a price above the $100000.00 input limit. Every permitted later sticker is lower per 100 g.`
+   : c.exact
    ? `At ${b.grams} g, a $${money(c.whole)} sticker would match the earlier unit price.`
    : `At ${b.grams} g, no whole-cent sticker matches exactly: $${money(c.whole)} is lower per 100 g; $${money(c.firstHigher)} is higher.`;
- } catch(e) {$('effect').textContent='Comparison unavailable';$('units').textContent=e.message;$('sticker').textContent='';$('threshold').textContent='';}
+ } catch(e) {$('effect').textContent='Comparison unavailable';$('units').textContent=(invalid.length?'Check '+invalid.join(', ')+'. ':'')+e.message;$('sticker').textContent='';$('threshold').textContent='';}
 }
 form.addEventListener('submit',e=>{e.preventDefault();refresh();});
 form.addEventListener('input',refresh);
@@ -50,5 +59,5 @@ refresh();
 <fieldset><legend>Earlier package</legend><label>Price, in cents<input name="aPrice" type="number" value="400" min="0" max="10000000" required></label><label>Weight, in grams<input name="aWeight" type="number" value="500" min="1" max="100000" required></label></fieldset>
 <fieldset><legend>Later package</legend><label>Price, in cents<input name="bPrice" type="number" value="400" min="0" max="10000000" required></label><label>Weight, in grams<input name="bWeight" type="number" value="400" min="1" max="100000" required></label></fieldset>
 <div class="actions"><button>Compare receipts</button><button type="reset">Restore sample</button></div>
-</form><footer>Same units only. These fictional examples teach unit prices; they do not measure inflation or assess quality.</footer>
+</form><footer>Same units only. Displayed unit prices are rounded to at most six decimal places; direction and whole-cent thresholds use unrounded inputs. These fictional examples teach unit prices; they do not measure inflation or assess quality.</footer>
 </main></body></html>
