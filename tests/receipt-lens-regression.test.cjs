@@ -15,7 +15,7 @@ function harness() {
     aPrice: ['400', 0, 10000000], aWeight: ['500', 1, 100000],
     bPrice: ['400', 0, 10000000], bWeight: ['400', 1, 100000]
   };
-  const nodes = Object.fromEntries(['effect', 'units', 'sticker', 'threshold']
+  const nodes = Object.fromEntries(['effect', 'units', 'sticker', 'threshold', 'compact-result']
     .map(id => [id, { textContent: '' }]));
   let activeElement = null;
   const fields = Object.entries(defaults).map(([name, [defaultValue, min, max]]) => ({
@@ -54,6 +54,7 @@ function harness() {
   };
   const assertInvalid = (expected, names) => {
     assert.equal(nodes.effect.textContent, 'Comparison unavailable');
+    assert.equal(nodes['compact-result'].textContent, 'Comparison unavailable. Check ' + names.join(', ') + '.');
     assert.equal(nodes.sticker.textContent, '', 'stale sticker comparison must clear');
     assert.equal(nodes.threshold.textContent, '', 'stale threshold must clear');
     assert.ok(nodes.units.textContent.startsWith('Check ' + names.join(', ') + '. '));
@@ -69,6 +70,7 @@ function harness() {
   };
   const assertValid = (effect, units) => {
     assert.equal(nodes.effect.textContent, effect);
+    assert.equal(nodes['compact-result'].textContent, effect, 'compact result must match the existing computed effect');
     assert.equal(nodes.units.textContent, units);
     assert.notEqual(nodes.sticker.textContent, '');
     assert.notEqual(nodes.threshold.textContent, '');
@@ -92,6 +94,9 @@ function harness() {
 test('comparison status is a named atomic live region', () => {
   assert.match(html, /<div id="reading" role="status" aria-atomic="true">/);
   assert.match(html, /<p id="units"><\/p>/);
+  assert.match(html, /<p id="compact-result" aria-hidden="true"><\/p>/);
+  assert.equal((html.match(/\brole="status"/g) || []).length, 1, 'sole status region');
+  assert.doesNotMatch(html, /id="compact-result"[^>]*(?:\brole=|\baria-live=)/);
 });
 
 test('partial receipt edits, corrections, and reset clear stale output and ARIA errors', () => {
@@ -115,6 +120,10 @@ test('partial receipt edits, corrections, and reset clear stale output and ARIA 
   app.assertValid('Same cost for the same amount', equal);
   app.edit('bPrice', '10000001');
   app.assertInvalid(['bPrice'], ['Later price']);
+  app.edit('aPrice', '-1');
+  app.edit('aWeight', '0');
+  app.edit('bWeight', '0');
+  app.assertInvalid(['aPrice', 'aWeight', 'bPrice', 'bWeight'], ['Earlier price', 'Earlier weight', 'Later price', 'Later weight']);
   app.restore();
   app.assertValid('25% more for the same amount', sample);
 });
