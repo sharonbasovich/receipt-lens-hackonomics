@@ -1,0 +1,24 @@
+name: Receipt Lens capture
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'sharonbasovich/receipt-lens-hackonomics' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Capture and verify the six public synthetic states
+        run: python3 .github/receipt-lens-capture.py
+      - name: Retain the verified candidate for one day
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: receipt-lens-captioned-capture
+          path: receipt-capture-output/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
