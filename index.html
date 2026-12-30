@@ -47,6 +47,11 @@ function refresh(){
  const direction=r.delta>0?'more':r.delta<0?'less':'the same';
  $('effect').textContent=r.delta===0?'Same cost for the same amount':r.ratio===null?'Higher cost; the earlier price was zero':`${percentText}% ${direction} for the same amount`;
  $('units').textContent=`Earlier: $${money(r.left)} per 100 g (from ${a.grams} g). Later: $${money(r.right)} per 100 g (from ${b.grams} g).`;
+ const fractionalEquivalent=b.cents*a.grams%b.grams!==0;
+ const equivalent=r.equivalentCents>0&&r.equivalentCents<1?'less than $0.01'
+   :fractionalEquivalent?`about $${money(Math.round(r.equivalentCents))} (rounded to the nearest cent)`
+   :`$${money(r.equivalentCents)}`;
+ $('equivalent').textContent=`At the later unit price, ${a.grams} g would cost ${equivalent}, versus the earlier package's $${money(a.cents)}. Equivalent comparison, not an actual checkout price.`;
  $('sticker').textContent=r.sticker===0&&r.weight!==0?`Same sticker price; ${Math.abs(r.weight)} g ${r.weight<0?'less':'more'} in the later package.`:r.sticker===0?'Same sticker price.':`Sticker price ${r.sticker>0?'rose':'fell'} by $${money(Math.abs(r.sticker))}.`;
  const c=r.cutoff;
  $('threshold').textContent=c.whole>10000000||(c.whole===10000000&&!c.exact)
@@ -58,12 +63,12 @@ function refresh(){
   'Receipt Lens — fictional unit-price lesson',
   `Earlier package: ${a.cents} cents for ${a.grams} g.`,
   `Later package: ${b.cents} cents for ${b.grams} g.`,
-  $('effect').textContent,$('units').textContent,$('sticker').textContent,$('threshold').textContent,
+  $('effect').textContent,$('units').textContent,$('equivalent').textContent,$('sticker').textContent,$('threshold').textContent,
   'Unit price per 100 g = price in cents ÷ weight in grams × 100 (in cents).',
   'Fictional inputs only; no actual transaction, inflation or quality claim.'
  ].join('\n')+'\n';
  noteButton.disabled=false;
- } catch(e) {$('effect').textContent='Comparison unavailable';$('units').textContent=(invalid.length?'Check '+invalid.join(', ')+'. ':'')+e.message;$('sticker').textContent='';$('threshold').textContent='';}
+ } catch(e) {$('effect').textContent='Comparison unavailable';$('units').textContent=(invalid.length?'Check '+invalid.join(', ')+'. ':'')+e.message;$('equivalent').textContent='';$('sticker').textContent='';$('threshold').textContent='';}
  $('compact-result').textContent=invalid.length?'Comparison unavailable. Check '+invalid.join(', ')+'.':$('effect').textContent;
 }
 form.addEventListener('submit',e=>{e.preventDefault();refresh();});
@@ -76,7 +81,7 @@ form.addEventListener('reset',e=>{
 refresh();
 </script></head><body><main>
 <header><small>Financial literacy lab · Fictional receipts</small><h1>Receipt Lens</h1><p>Compare what the same amount costs, not just what the label says.</p></header>
-<section aria-labelledby="result"><small>Like-for-like comparison</small><h2 id="result">Comparison</h2><div id="reading" role="status" aria-atomic="true"><strong id="effect"></strong><p id="units"></p><p id="sticker"></p><p id="threshold"></p></div></section>
+<section aria-labelledby="result"><small>Like-for-like comparison</small><h2 id="result">Comparison</h2><div id="reading" role="status" aria-atomic="true"><strong id="effect"></strong><p id="units"></p><p id="equivalent"></p><p id="sticker"></p><p id="threshold"></p></div></section>
 <form id="receipts">
 <fieldset><legend>Earlier package</legend><label>Price, in cents<input name="aPrice" type="number" value="400" min="0" max="10000000" required></label><label>Weight, in grams<input name="aWeight" type="number" value="500" min="1" max="100000" required></label></fieldset>
 <fieldset><legend>Later package</legend><label>Price, in cents<input name="bPrice" type="number" value="400" min="0" max="10000000" required></label><label>Weight, in grams<input name="bWeight" type="number" value="400" min="1" max="100000" required></label></fieldset>

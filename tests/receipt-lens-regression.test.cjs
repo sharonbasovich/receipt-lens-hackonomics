@@ -15,7 +15,7 @@ function harness() {
     aPrice: ['400', 0, 10000000], aWeight: ['500', 1, 100000],
     bPrice: ['400', 0, 10000000], bWeight: ['400', 1, 100000]
   };
-  const nodes = Object.fromEntries(['effect', 'units', 'sticker', 'threshold', 'compact-result', 'download-note']
+  const nodes = Object.fromEntries(['effect', 'units', 'equivalent', 'sticker', 'threshold', 'compact-result', 'download-note']
     .map(id => [id, { textContent: '', addEventListener() {} }]));
   let activeElement = null;
   const fields = Object.entries(defaults).map(([name, [defaultValue, min, max]]) => ({
@@ -55,6 +55,7 @@ function harness() {
   const assertInvalid = (expected, names) => {
     assert.equal(nodes.effect.textContent, 'Comparison unavailable');
     assert.equal(nodes['compact-result'].textContent, 'Comparison unavailable. Check ' + names.join(', ') + '.');
+    assert.equal(nodes.equivalent.textContent, '', 'stale equivalent comparison must clear');
     assert.equal(nodes.sticker.textContent, '', 'stale sticker comparison must clear');
     assert.equal(nodes.threshold.textContent, '', 'stale threshold must clear');
     assert.ok(nodes.units.textContent.startsWith('Check ' + names.join(', ') + '. '));
@@ -72,6 +73,7 @@ function harness() {
     assert.equal(nodes.effect.textContent, effect);
     assert.equal(nodes['compact-result'].textContent, effect, 'compact result must match the existing computed effect');
     assert.equal(nodes.units.textContent, units);
+    assert.match(nodes.equivalent.textContent, /Equivalent comparison, not an actual checkout price/);
     assert.notEqual(nodes.sticker.textContent, '');
     assert.notEqual(nodes.threshold.textContent, '');
     for (const field of fields) {
