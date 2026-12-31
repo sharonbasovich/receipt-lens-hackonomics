@@ -144,3 +144,5 @@ summary{cursor:pointer;color:var(--paper);font-weight:600;padding:.5rem 0;width:
  form .actions button{min-width:0;white-space:normal;overflow-wrap:anywhere;padding-inline:.5rem}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}}
+
+#curve.invalid{visibility:hidden;pointer-events:none}

@@ -45,7 +45,15 @@ function flat(w,n){fpack.forEach((p,s)=>{p.lastElementChild.style.height=n[s]/CA
 
 // ---- show the current numbers ----
 function show(q,mode){
- if(!q){if(!now)return;const w=Object.assign(words(now),{big:'?',small:'check the numbers below',tone:0});flat(w,counts(now));if(view){view.set(...counts(now),w,'type');if(still.matches){view.settle(...counts(now),w,0);view.render();}}return;}
+ const controls=[...press,tag,$('down'),fair,$('up'),$('play'),$('save'),$('link')];
+ controls.forEach(e=>{e.disabled=!q;});
+ chart.classList.toggle('invalid',!q);
+ if(!q){
+  now=null;C=null;auto=null;held=null;stopPlay();grab.forEach(g=>g.classList.remove('held'));gap.classList.add('off');hint.classList.remove('on');
+  const w={priceA:'—',priceB:'—',massA:'—',massB:'—',unitA:'Invalid numbers',unitB:'Invalid numbers',big:'?',small:'check the numbers below',tone:0,back:'—',backNote:'Invalid numbers'};
+  tag.setAttribute('aria-label','Unavailable until the receipt numbers are valid');
+  flat(w,[0,0]);if(view){view.grip(-1);view.settle(0,0,w,0);view.render();}return;
+ }
  const max=Math.max(...gramsOf(q)),was=candy;
  if(mode!=='drag'&&(max/candy>CAP||max/candy<250))candy=candyFor(max);
  now=q;const w=words(q),n=counts(q);
@@ -77,8 +85,8 @@ function curve(){if(!now)return;const{a,b}=now,W=chart.clientWidth,H=chart.clien
  chart.querySelector('b').textContent=a.grams+' g';}
 {const at=e=>{const r=svg.getBoundingClientRect(),raw=C.hi-(e.clientX-r.left-5)/(C.W-10)*(C.hi-C.lo),k=stepOf(),a=now.a.grams;return Math.abs(raw-a)<k*1.3?a:Math.max(lowest(),Math.min(highest(),Math.round(raw/k)*k));};
  let on=false;const go=e=>{const g=at(e);if(g!==now.b.grams){setWeight(1,g,'drag');if(g===now.a.grams&&view)view.snap();}};
- svg.addEventListener('pointerdown',e=>{if(e.button||!C)return;endAuto(true);on=true;used.drag=true;hint.classList.remove('on');svg.classList.remove('peek');svg.setPointerCapture(e.pointerId);go(e);});
- svg.addEventListener('pointermove',e=>{if(!C)return;if(on)return go(e);if(e.pointerType!=='mouse')return;const g=at(e),X=C.x(Math.max(C.lo,g)),c=C.cost(g),Y=C.y(c),v=part('gval');svg.classList.toggle('peek',g!==now.b.grams);
+ svg.addEventListener('pointerdown',e=>{if(e.button||!C||!now)return;endAuto(true);on=true;used.drag=true;hint.classList.remove('on');svg.classList.remove('peek');svg.setPointerCapture(e.pointerId);go(e);});
+ svg.addEventListener('pointermove',e=>{if(!C||!now)return;if(on)return go(e);if(e.pointerType!=='mouse')return;const g=at(e),X=C.x(Math.max(C.lo,g)),c=C.cost(g),Y=C.y(c),v=part('gval');svg.classList.toggle('peek',g!==now.b.grams);
   part('gdot').setAttribute('cx',X);part('gdot').setAttribute('cy',Y);part('ghost').setAttribute('d',`M${X} ${Y}V${C.y(0)}`);v.textContent=g+' g: '+dollars(Math.round(c),2);v.setAttribute('x',Math.max(90,X-10));v.setAttribute('y',Math.max(14,Y-12));v.setAttribute('text-anchor','end');});
  for(const k of['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(k,()=>{if(on){on=false;quiet=0;keep();}});svg.addEventListener('pointerleave',()=>svg.classList.remove('peek'));}
 
@@ -96,7 +104,7 @@ function label(){ // labels and touch areas follow the objects
  const under=r.tall&&view&&hint.textContent==='Drag';hint.classList.toggle('under',under);
  if(under)place(hint,p.x+p.w/2-hint.offsetWidth/2,r.body+16);else if(hint.textContent==='Drag')place(hint,p.x+p.w/2-hint.offsetWidth/2,p.y-hint.offsetHeight-12);else place(hint,r.tag.x+r.tag.w/2-hint.offsetWidth/2,r.tag.y-hint.offsetHeight-8);}
 // One hint at a time: first the pack, then the tag.
-function nudge(){const t=!used.drag?'Drag':!used.flip?'Turn me over':'';if(t&&hint.textContent!==t){hint.textContent=t;label();}hint.classList.toggle('on',!!t&&!auto&&!held);}
+function nudge(){if(!now){hint.classList.remove('on');return;}const t=!used.drag?'Drag':!used.flip?'Turn me over':'';if(t&&hint.textContent!==t){hint.textContent=t;label();}hint.classList.toggle('on',!!t&&!auto&&!held);}
 
 // ---- changing things: every control goes through the form ----
 function put(f,v,mode){v=Math.round(v);if(v===f.valueAsNumber)return;how=mode;f.value=v;form.dispatchEvent(new Event('input',{bubbles:true}));how=null;}
@@ -109,7 +117,7 @@ function tap(s){if(!now)return;const a=now.a.grams,b=now.b.grams;if(!s){view&&vi
 grab.forEach((g,s)=>{
  g.addEventListener('pointerdown',e=>{if(e.button||!now||held)return;e.preventDefault();endAuto(true);used.drag=true;hint.classList.remove('on');g.setPointerCapture(e.pointerId);press[s].focus({preventScroll:true});
   held={s,y:e.clientY,g:gramsOf(now)[s],t:performance.now(),moved:false,id:e.pointerId,per:view?view.perCandy():innerHeight*.38/CAP};g.classList.add('held','ptr');view&&view.grip(s);});
- g.addEventListener('pointermove',e=>{if(!held||e.pointerId!==held.id)return;const dy=e.clientY-held.y;if(Math.abs(dy)>5)held.moved=true;if(!held.moved)return;
+ g.addEventListener('pointermove',e=>{if(!held||!now||e.pointerId!==held.id)return;const dy=e.clientY-held.y;if(Math.abs(dy)>5)held.moved=true;if(!held.moved)return;
   const k=stepOf(),raw=held.g-dy/held.per*candy,other=gramsOf(now)[1-s];let v=Math.round(raw/k)*k;if(Math.abs(raw-other)<k*1.3)v=other;v=Math.max(lowest(),Math.min(highest(),v));
   if(v!==gramsOf(now)[s]){setWeight(s,v,'drag');if(v===other){view&&view.snap();navigator.vibrate&&navigator.vibrate(12);}}});
  const drop=e=>{if(!held||e.pointerId!==held.id)return;const t=!held.moved&&e.type==='pointerup'&&performance.now()-held.t<500;held=null;g.classList.remove('held');view&&view.grip(-1);quiet=0;if(t)tap(s);else if(still.matches&&now)show(now,'type');};
@@ -119,7 +127,7 @@ grab.forEach((g,s)=>{
   switch(e.key){case'ArrowDown':case'ArrowLeft':v=Math.ceil(b/k-1)*k;break;case'ArrowUp':case'ArrowRight':v=Math.floor(b/k+1)*k;break;case'PageDown':v=b-10*k;break;case'PageUp':v=b+10*k;break;case'Home':v=lowest();break;case'End':v=highest();break;
    case'Enter':case' ':e.preventDefault();endAuto();used.drag=true;if(!e.repeat)tap(s);return;default:return;}
   e.preventDefault();endAuto();used.drag=true;quiet=0;if((b-other)*(v-other)<0&&e.key!=='Home'&&e.key!=='End')v=other;setWeight(s,Math.max(lowest(),Math.min(highest(),v)),'key');});
- p.addEventListener('input',()=>{endAuto();setWeight(s,p.valueAsNumber,'key');});
+ p.addEventListener('input',()=>{if(!now)return;endAuto();setWeight(s,p.valueAsNumber,'key');});
 });
 // The tag turns over.
 function turnTag(on){turned=on;if(view)view.flip(on);if(now){flat(words(now),counts(now));show(now,'type');}}
