@@ -1,7 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receipt Lens</title>
-<style>
-*{box-sizing:border-box}body{background:#f3f1e8;color:#132521;font:1rem/1.5 system-ui;margin:0;padding:1rem}main{max-width:44rem;margin:auto}small{letter-spacing:.15em;text-transform:uppercase;font-weight:800;color:#36564b}h1{font:700 clamp(2.5rem,10vw,4.8rem)/1 Georgia;margin:.3em 0}h2{line-height:1.2}p{margin:.45em 0}section{background:#fffdf5;border:1px solid #567265;border-radius:16px;padding:1rem;margin:1rem 0}#effect{color:#0e6244}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.65rem}fieldset{min-width:0;border:1px solid #567265;border-radius:10px}label{display:block;margin:.6rem 0}input,button{font:inherit;min-height:44px;border:1px solid #486153;border-radius:6px;padding:.35rem .55rem}input{width:100%}button{background:#154d38;color:white;font-weight:700;cursor:pointer}#download-note:disabled{opacity:.55;cursor:not-allowed}button:focus-visible,input:focus-visible{outline:3px solid #24498d;outline-offset:3px}.actions{display:flex;gap:.5rem;flex-wrap:wrap;grid-column:1/-1}footer{font-size:.9rem;color:#36564b}#compact-result{display:none}@media(max-width:350px){#compact-result{display:block;grid-column:1/-1;position:sticky;bottom:0;z-index:1;background:#fffdf5;border:1px solid #567265;border-radius:6px;margin:0;padding:.45rem .55rem;font-size:.95rem;font-weight:700;color:#132521}form input,form button{scroll-margin-bottom:5rem}form .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}form .actions button{min-width:0;white-space:normal;overflow-wrap:anywhere}}
-</style><script type="module">function compare(a,b){
+<meta name="description" content="See the price rise hiding in a smaller pack. A unit price lesson with made-up numbers.">
+<meta name="theme-color" content="#050708">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect y='5' width='32' height='22' rx='5' fill='%23ffe14a'/%3E%3Crect x='4' y='18' width='24' height='5' rx='2' fill='%23101314'/%3E%3C/svg%3E">
+<link rel="preload" href="vendor/rubik.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="shelf.css">
+<script type="module">function compare(a,b){
  for (const row of [a,b]) if (!Number.isSafeInteger(row.cents)||row.cents<0||row.cents>10000000||!Number.isInteger(row.grams)||row.grams<1||row.grams>100000)
    throw Error('Enter a price in cents from 0 to 10,000,000 and a weight in grams from 1 to 100,000.');
  const unit=(x)=>x.cents/x.grams*100; // cents per 100 g
@@ -79,13 +82,44 @@ form.addEventListener('reset',e=>{
  refresh();
 });
 refresh();
-</script></head><body><main>
-<header><small>Financial literacy lab · Fictional receipts</small><h1>Receipt Lens</h1><p>Compare what the same amount costs, not just what the label says.</p></header>
-<section aria-labelledby="result"><small>Like-for-like comparison</small><h2 id="result">Comparison</h2><div id="reading" role="status" aria-atomic="true"><strong id="effect"></strong><p id="units"></p><p id="equivalent"></p><p id="sticker"></p><p id="threshold"></p></div></section>
+form.compare=compare; // the shelf at the top draws from this same calculation
+</script>
+<script defer src="pile.js"></script><script defer src="vendor/three.min.js"></script><script defer src="shelf3d.js"></script><script defer src="shelf.js"></script>
+</head><body>
+<header id="shelf"><div id="stage">
+ <canvas id="scene" aria-hidden="true"></canvas>
+ <div id="flat" aria-hidden="true">
+  <div class="fpack"><b class="flid"></b><i class="ffill"></i></div><div class="fpack"><b class="flid"></b><i class="ffill"></i></div>
+  <p class="ftag"><strong></strong><span></span></p><p class="ftag"><strong></strong><span></span></p>
+  <p id="flat-number"><strong></strong><span></span></p>
+ </div>
+ <div id="bar"><p id="brand">Receipt Lens</p>
+  <button id="play" type="button" aria-label="Play: shrink the later pack to half"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="go" d="M5 2.8v14.4L17 10z"/><path class="stop" d="M4 4h12v12H4z"/></svg><span>Play</span></button>
+  <button id="undo" type="button" aria-label="Undo" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3 3.5 7.5 8 12M4 7.5h7.5a4.5 4.5 0 0 1 0 9H8"/></svg></button><button id="redo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 3 4.5 4.5L12 12M16 7.5H8.5a4.5 4.5 0 0 0 0 9H12"/></svg></button>
+  <button id="save" type="button">Save</button></div>
+ <h1>See the price rise hiding in a smaller pack.</h1>
+ <p id="gap" aria-hidden="true"></p>
+ <input class="press" type="range" min="1" max="625" value="500" aria-label="Weight of the earlier pack, in grams"><div class="grab"></div>
+ <input class="press" type="range" min="1" max="625" value="400" aria-label="Weight of the later pack, in grams"><div class="grab"></div>
+ <button id="tag" type="button" aria-pressed="false"></button>
+ <p id="hint" aria-hidden="true"></p>
+ <div id="price" role="group" aria-label="Price of the later pack"><button id="down" type="button" aria-label="Lower the later price">&minus;</button><button id="fair" type="button">Make it fair</button><button id="up" type="button" aria-label="Raise the later price">+</button></div>
+ <p id="sample">Made-up prices. <span id="scale">1 candy = 1 g</span></p>
+ <a id="own" href="#receipts">Use your own numbers</a></div>
+ <figure id="curve" aria-hidden="true"><figcaption>What the old <b>500 g</b> costs</figcaption><svg><path class="extra"/><path class="was"/><path class="axis"/><path class="line"/><path class="ghost"/><circle class="gdot" r="5"/><circle class="dot" r="8"/><text class="gval"/><text class="val"/><text class="wasval"/><text class="x0"/><text class="x1"/></svg></figure>
+</header>
+<main>
 <form id="receipts">
 <fieldset><legend>Earlier package</legend><label>Price, in cents<input name="aPrice" type="number" value="400" min="0" max="10000000" required></label><label>Weight, in grams<input name="aWeight" type="number" value="500" min="1" max="100000" required></label></fieldset>
 <fieldset><legend>Later package</legend><label>Price, in cents<input name="bPrice" type="number" value="400" min="0" max="10000000" required></label><label>Weight, in grams<input name="bWeight" type="number" value="400" min="1" max="100000" required></label></fieldset>
 <div class="actions"><button>Compare receipts</button><button type="reset">Restore sample</button></div>
 <p id="compact-result" aria-hidden="true"></p>
-</form><section aria-labelledby="note-title"><h2 id="note-title">Take the lesson with you</h2><p>Save your current fictional example and its explanation as plain text. Nothing is sent anywhere.</p><button id="download-note" type="button" disabled>Download lesson note</button></section><footer>Same units only. Displayed unit prices are rounded to at most six decimal places; direction and whole-cent thresholds use unrounded inputs. These fictional examples teach unit prices; they do not measure inflation or assess quality.</footer>
+</form>
+<section id="saved" aria-labelledby="saved-title" hidden><h2 id="saved-title">Saved packs</h2><p>Biggest rise first. Kept in this browser only.</p><ul></ul></section>
+<section aria-labelledby="result"><h2 id="result">What the same amount costs</h2><div id="reading" role="status" aria-atomic="true"><strong id="effect"></strong><p id="units"></p><p id="equivalent"></p><p id="sticker"></p><p id="threshold"></p></div></section>
+<section aria-labelledby="note-title"><h2 id="note-title">Take the lesson with you</h2><p>Save your current fictional example and its explanation as plain text. Nothing is sent anywhere.</p><div class="actions"><button id="download-note" type="button" disabled>Download lesson note</button><button id="link" type="button">Copy a link to these numbers</button></div></section>
+<details><summary>Limits and credits</summary>
+<p>Same units only. Displayed unit prices are rounded to at most six decimal places; direction and whole-cent thresholds use unrounded inputs. These fictional examples teach unit prices; they do not measure inflation or assess quality.</p>
+<p>On the shelf, the number of candies and the height of each pack are to scale with its weight. The tags and the big number show this page's own results, rounded to whole cents and one decimal place. &ldquo;Fair&rdquo; means the highest whole-cent price that costs no more per 100 g than the earlier package. The candy, the way it spills and the shop are illustration.</p>
+<p>Drawn with three.js (MIT). Set in Rubik (Open Font License). Both are stored with this page.</p></details>
 </main></body></html>
