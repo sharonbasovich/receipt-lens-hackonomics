@@ -17,3 +17,6 @@ Any web server works, for example `python3 -m http.server`, or open `index.html`
 
 ## Third-party files
 `vendor/` holds the parts of three.js 0.188.0 this page uses (MIT) and the Rubik typeface (SIL Open Font License), each with its licence.
+
+## Contributions
+Terry Wang contributed the 3D shelf redesign, implemented with Claude (AI-assisted code).
