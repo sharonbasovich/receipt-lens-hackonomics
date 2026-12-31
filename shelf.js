@@ -71,23 +71,24 @@ function show(q,mode){
 const chart=$('curve'),svg=chart.querySelector('svg'),part=k=>svg.querySelector('.'+k);
 let C=null;
 function curve(){if(!now)return;const{a,b}=now,W=chart.clientWidth,H=chart.clientHeight;if(!W||!H)return;
- const hi=Math.max(a.grams*1.25,b.grams*1.05),lo=a.grams*.3,cost=g=>form.compare(a,{cents:b.cents,grams:Math.max(1,Math.round(g))}).equivalentCents,exact=g=>b.cents*a.grams/g;
+ // Keep the typed current weight inside a real, integer-gram domain allowed by the form.
+ const hi=Math.min(MOST,Math.ceil(Math.max(a.grams*1.25,b.grams*1.05))),lo=Math.max(1,Math.min(Math.round(a.grams*.3),b.grams)),exact=g=>b.cents*a.grams/g;
  const top=Math.max(a.cents*2,exact(lo),1),y0=H-20,x=g=>(hi-g)/(hi-lo)*(W-10)+5,y=c=>y0-Math.min(1.05,c/top)*(y0-10),n=v=>v.toFixed(1);
- C={hi,lo,W,x,y,cost};let d='';for(let i=0;i<=70;i++){const g=hi-(hi-lo)*i/70;d+=(i?'L':'M')+n(x(g))+' '+n(y(exact(g)));}part('line').setAttribute('d',d);
- const g=Math.max(lo,b.grams),X=x(g),Y=y(exact(g)),was=y(a.cents);
+ C={hi,lo,W,x,y};let d='';for(let i=0;i<=70;i++){const g=hi-(hi-lo)*i/70;d+=(i?'L':'M')+n(x(g))+' '+n(y(exact(g)));}part('line').setAttribute('d',d);
+ const g=b.grams,X=x(g),Y=y(exact(g)),was=y(a.cents);
  part('was').setAttribute('d',`M5 ${n(was)}H${W-5}`);part('axis').setAttribute('d',`M5 ${n(y0)}H${W-5}`);
  // the extra the smaller pack hides: between the two, from the earlier weight to this one
  let e='';if(b.grams<a.grams&&b.cents>=a.cents){e=`M${n(x(a.grams))} ${n(was)}`;for(let i=0;i<=30;i++){const q=a.grams+(g-a.grams)*i/30;e+=`L${n(x(q))} ${n(y(exact(q)))}`;}e+=`L${n(X)} ${n(was)}Z`;}part('extra').setAttribute('d',e);
  part('dot').setAttribute('cx',n(X));part('dot').setAttribute('cy',n(Y));
  const t=(k,s,tx,ty,anchor)=>{const q=part(k);q.textContent=s;q.setAttribute('x',n(tx));q.setAttribute('y',n(ty));q.setAttribute('text-anchor',anchor);};
  const v=words(now).back;t('val',v,Math.max(X-12,v.length*12),Math.max(16,Y-14),'end');t('wasval',dollars(a.cents,2)+' before',W-5,was+16>y0-2?was-7:was+16,'end');
- t('x0',a.grams+' g',x(a.grams),H-3,'middle');t('x1',Math.max(1,Math.round(lo))+' g',W-5,H-3,'end');
+ t('x0',a.grams+' g',x(a.grams),H-3,'middle');t('x1',lo+' g',W-5,H-3,'end');
  chart.querySelector('b').textContent=a.grams+' g';}
-{const at=e=>{const r=svg.getBoundingClientRect(),raw=C.hi-(e.clientX-r.left-5)/(C.W-10)*(C.hi-C.lo),k=stepOf(),a=now.a.grams;return Math.abs(raw-a)<k*1.3?a:Math.max(lowest(),Math.min(highest(),Math.round(raw/k)*k));};
+{const at=e=>{const r=svg.getBoundingClientRect(),raw=C.hi-(e.clientX-r.left-5)/(C.W-10)*(C.hi-C.lo),k=stepOf(),a=now.a.grams;if(raw<=C.lo)return C.lo;if(raw>=C.hi)return C.hi;return Math.abs(raw-a)<k*1.3?a:Math.max(C.lo,Math.min(C.hi,Math.round(raw/k)*k));};
  let on=false;const go=e=>{const g=at(e);if(g!==now.b.grams){setWeight(1,g,'drag');if(g===now.a.grams&&view)view.snap();}};
  svg.addEventListener('pointerdown',e=>{if(e.button||!C||!now)return;endAuto(true);on=true;used.drag=true;hint.classList.remove('on');svg.classList.remove('peek');svg.setPointerCapture(e.pointerId);go(e);});
- svg.addEventListener('pointermove',e=>{if(!C||!now)return;if(on)return go(e);if(e.pointerType!=='mouse')return;const g=at(e),X=C.x(Math.max(C.lo,g)),c=C.cost(g),Y=C.y(c),v=part('gval');svg.classList.toggle('peek',g!==now.b.grams);
-  part('gdot').setAttribute('cx',X);part('gdot').setAttribute('cy',Y);part('ghost').setAttribute('d',`M${X} ${Y}V${C.y(0)}`);v.textContent=g+' g: '+dollars(Math.round(c),2);v.setAttribute('x',Math.max(90,X-10));v.setAttribute('y',Math.max(14,Y-12));v.setAttribute('text-anchor','end');});
+ svg.addEventListener('pointermove',e=>{if(!C||!now)return;if(on)return go(e);if(e.pointerType!=='mouse')return;const g=at(e),X=C.x(g),q=make(now.a,{cents:now.b.cents,grams:g}),Y=C.y(q.r.equivalentCents),v=part('gval');svg.classList.toggle('peek',g!==now.b.grams);
+  part('gdot').setAttribute('cx',X);part('gdot').setAttribute('cy',Y);part('ghost').setAttribute('d',`M${X} ${Y}V${C.y(0)}`);v.textContent=g+' g: '+words(q).back;v.setAttribute('x',Math.max(90,X-10));v.setAttribute('y',Math.max(14,Y-12));v.setAttribute('text-anchor','end');});
  for(const k of['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(k,()=>{if(on){on=false;quiet=0;keep();}});svg.addEventListener('pointerleave',()=>svg.classList.remove('peek'));}
 
 function where(){if(view)return view.where();const s=shelf.getBoundingClientRect(),b=e=>{const r=e.getBoundingClientRect();return{x:r.left-s.left,y:r.top-s.top,w:r.width,h:r.height};},p=fpack.map(b);
